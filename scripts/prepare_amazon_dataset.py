@@ -26,10 +26,19 @@ print(f"Dropped {before - after} duplicate texts, {after} rows remain")
 # Map star rating -> sentiment (documented assumption, not ground truth)
 df["sentiment"] = df["Score"].apply(score_to_sentiment)
 
-# Stratified sample: keep the same sentiment proportions as the full (deduped) data
+# Targeted sample sizes per class — Positive/Negative kept same as before,
+# Neutral increased to test whether more (noisy) data helps that specific class
+TARGET_COUNTS = {
+    "positive": 28058,
+    "negative": 5219,
+    "neutral": 9000,
+}
+
 pieces = []
-for label, group in df.groupby("sentiment"):
-    n = min(len(group), int(SAMPLE_SIZE * len(group) / len(df)))
+for label, target_n in TARGET_COUNTS.items():
+    group = df[df["sentiment"] == label]
+    n = min(len(group), target_n)
+    print(f"{label}: requested {target_n}, available {len(group)}, taking {n}")
     pieces.append(group.sample(n=n, random_state=RANDOM_STATE))
 
 sample = pd.concat(pieces, ignore_index=False)
